@@ -15,4 +15,6 @@ class Route(str, Enum):
     WELCOME = "welcome"
     LAUNCHING = "launching"
     AUTH = "auth"
+    DRESS_UP = "dress_up"
+
 

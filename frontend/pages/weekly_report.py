@@ -1,4 +1,4 @@
-# frontend/pages/home.py
+# frontend/pages/weekly_report.py
 from pathlib import Path
 
 from PySide6.QtWidgets import (
