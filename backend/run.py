@@ -30,7 +30,7 @@ if getattr(sys, 'frozen', False):
     BASE_DIR = Path(sys._MEIPASS) / "backend"
 else:
     # Running as script
-BASE_DIR = Path(__file__).resolve().parent
+    BASE_DIR = Path(__file__).resolve().parent
 BUNDLE_PATH = BASE_DIR / "focus_regressor_sbert.pkl"
 LOG_PATH = BASE_DIR / "activity_log_focus.jsonl"
 
@@ -50,7 +50,7 @@ if getattr(sys, 'frozen', False):
     AI_DIR = Path(sys._MEIPASS) / "AI Part"
 else:
     # Running as script
-AI_DIR = (BASE_DIR / ".." / "AI Part").resolve()
+    AI_DIR = (BASE_DIR / ".." / "AI Part").resolve()
 sys.path.append(str(AI_DIR))
 import importlib.util
 spec = importlib.util.spec_from_file_location("AI", str(AI_DIR / "AI.py"))
