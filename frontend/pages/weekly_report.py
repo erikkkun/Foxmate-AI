@@ -1,4 +1,4 @@
-# frontend/pages/home.py
+# frontend/pages/weekly_report.py
 from pathlib import Path
 
 from PySide6.QtWidgets import (
@@ -356,3 +356,14 @@ QPushButton#weeklyBtn:hover {
     def _handle_signin_clicked(self):
         if callable(self.on_signin):
             self.on_signin()
+class WeeklyReportPage(HomePage):
+    def __init__(self, on_menu, on_settings, on_close, **kwargs):
+        super().__init__(
+            on_menu=on_menu,
+            on_settings=on_settings,
+            on_close=on_close,
+            on_go_fox=kwargs.get("on_go_fox", lambda: None),
+            on_go_weekly=kwargs.get("on_go_weekly", lambda: None),
+            on_fox_it=kwargs.get("on_fox_it", lambda: None),
+            on_go_dressup=kwargs.get("on_go_dressup", None),
+        )
