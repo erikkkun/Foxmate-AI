@@ -5,33 +5,52 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame,
     QSizePolicy, QSpacerItem, QGraphicsDropShadowEffect
 )
-from PySide6.QtCore import Qt, QRect
-from PySide6.QtGui import QFont, QPixmap
+from PySide6.QtCore import Qt, Signal, QSize
+from PySide6.QtWidgets import QLabel
+from PySide6.QtGui import QMovie, QFont, QPixmap
+class ClickableLabel(QLabel):
+    clicked = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setCursor(Qt.PointingHandCursor)
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.LeftButton:
+            self.clicked.emit()
+        super().mousePressEvent(e)
 
 
 class HomePage(QWidget):
-    """
-    Warm style home page (match mock #1):
-    - Warm beige gradient background
-    - Big dark-green circle with orange rim
-    - Fox sticker overlapping bottom-right of circle
-    - Bottom creamy card + Weekly Report button
-    """
-
-    def __init__(self, on_menu, on_settings, on_close, on_go_fox, on_go_weekly, on_fox_it):
+    def _go_dressup(self):
+        cb = getattr(self, "on_go_dressup", None)
+        if callable(cb):
+            cb()
+    def __init__(
+        self,
+        on_menu,
+        on_settings,
+        on_close,
+        on_go_fox,
+        on_go_weekly,
+        on_fox_it,
+        on_go_dressup=None,   # ✅ 关键：加上这个参数，避免 unexpected keyword
+    ):
         super().__init__()
         self.setObjectName("HomePage")
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.setAutoFillBackground(True)
+
         self.on_menu = on_menu
         self.on_settings = on_settings
         self.on_close = on_close
         self.on_go_fox = on_go_fox
         self.on_go_weekly = on_go_weekly
         self.on_fox_it = on_fox_it
-
-        # allow app.py assign later: home.on_signin = ...
+        self.on_go_dressup = on_go_dressup  # ✅ 保存回调
         self.on_signin = None
+
+        assets_dir = Path(__file__).resolve().parent.parent / "assets"
 
         # ===== Root layout =====
         root = QVBoxLayout(self)
@@ -46,8 +65,8 @@ class HomePage(QWidget):
         self.btn_menu.setObjectName("menuBtn")
         self.btn_menu.setCursor(Qt.PointingHandCursor)
         self.btn_menu.clicked.connect(self.on_menu)
-
         top.addWidget(self.btn_menu, 0, Qt.AlignLeft)
+
         top.addStretch(1)
 
         self.btn_signin = QPushButton("Sign In")
@@ -70,12 +89,13 @@ class HomePage(QWidget):
 
         root.addLayout(top)
 
-        # ===== Hero area (circle + subtitle + fox sticker overlay) =====
+        # ===== Hero =====
         root.addItem(QSpacerItem(0, 0, QSizePolicy.Minimum, QSizePolicy.Expanding))
 
         self.hero = QFrame()
         self.hero.setObjectName("hero")
         self.hero.setMinimumHeight(360)
+
         hero_layout = QVBoxLayout(self.hero)
         hero_layout.setContentsMargins(0, 0, 0, 0)
         hero_layout.setSpacing(10)
@@ -92,7 +112,6 @@ class HomePage(QWidget):
         f_btn.setWeight(QFont.DemiBold)
         self.btn_power.setFont(f_btn)
 
-        # subtle shadow for the big circle
         shadow = QGraphicsDropShadowEffect(self.btn_power)
         shadow.setBlurRadius(32)
         shadow.setOffset(0, 10)
@@ -106,20 +125,18 @@ class HomePage(QWidget):
         hero_layout.addWidget(self.btn_power, 0, Qt.AlignHCenter)
         hero_layout.addWidget(self.lbl_sub, 0, Qt.AlignHCenter)
 
-        # fox sticker overlay (absolute-positioned inside hero)
+        # ===== Fox sticker overlay =====
         self.fox_sticker = QLabel(self.hero)
         self.fox_sticker.setObjectName("foxSticker")
         self.fox_sticker.setAttribute(Qt.WA_TransparentForMouseEvents)
 
-        # Try load fox image if exists: frontend/assets/fox_sticker.png (or .jpg)
-        assets_dir = Path(__file__).resolve().parent.parent / "assets"
-        candidates = [
+        sticker_candidates = [
             assets_dir / "fox_sticker.png",
             assets_dir / "fox_sticker.jpg",
             assets_dir / "fox_sticker.webp",
         ]
         self._fox_pixmap = None
-        for p in candidates:
+        for p in sticker_candidates:
             if p.exists():
                 pm = QPixmap(str(p))
                 if not pm.isNull():
@@ -127,11 +144,9 @@ class HomePage(QWidget):
                     break
 
         if self._fox_pixmap:
-            # scale later in _layout_fox()
             self.fox_sticker.setPixmap(self._fox_pixmap)
             self.fox_sticker.setScaledContents(True)
         else:
-            # fallback
             self.fox_sticker.setText("🦊")
             self.fox_sticker.setAlignment(Qt.AlignCenter)
 
@@ -139,61 +154,67 @@ class HomePage(QWidget):
 
         root.addItem(QSpacerItem(0, 0, QSizePolicy.Minimum, QSizePolicy.Expanding))
 
+        # =========================
         # ===== Bottom card =====
+        # =========================
         self.card = QFrame()
         self.card.setObjectName("bottomCard")
-        card_layout = QHBoxLayout(self.card)
-        card_layout.setContentsMargins(16, 14, 16, 14)
-        card_layout.setSpacing(12)
+        self.card.setMinimumHeight(150)
 
-        self.lbl_fox = QLabel()
-        self.lbl_fox.setObjectName("foxIcon")
-        self.lbl_fox.setFixedSize(46, 46)
-        self.lbl_fox.setAlignment(Qt.AlignCenter)
+        from PySide6.QtWidgets import QGridLayout
+        grid = QGridLayout(self.card)
+        grid.setContentsMargins(18, 16, 18, 16)
+        grid.setHorizontalSpacing(12)
+        grid.setVerticalSpacing(8)
 
-        assets_dir = Path(__file__).resolve().parent.parent / "assets"
-        icon_candidates = [
-            assets_dir / "fox_icon.png",
-            assets_dir / "fox_icon.jpg",
-            assets_dir / "fox_icon.webp",
+        # 标题：左上
+        self.lbl_title = QLabel("Your Fox")
+        self.lbl_title.setObjectName("cardTitle")
+        grid.addWidget(self.lbl_title, 0, 0, 1, 2, alignment=Qt.AlignLeft | Qt.AlignTop)
+
+        # GIF：左下（可点击）
+        self.lbl_fox = ClickableLabel()
+        self.lbl_fox.setObjectName("foxGif")
+        self.lbl_fox.setAlignment(Qt.AlignLeft | Qt.AlignBottom)
+        self.lbl_fox.clicked.connect(self._go_dressup)
+
+        gif_candidates = [
+            assets_dir / "fox_icon.gif",   # ✅ 你说你用这个
+            assets_dir / "weekly_fox.gif",
+            assets_dir / "fox_anim.gif",
         ]
-        pm = None
-        for p in icon_candidates:
-            if p.exists():
-                t = QPixmap(str(p))
-                if not t.isNull():
-                    pm = t
+        self._fox_movie = None
+        for gp in gif_candidates:
+            if gp.exists():
+                mv = QMovie(str(gp))
+                if mv.isValid():
+                    self._fox_movie = mv
                     break
 
-        if pm:
-            self.lbl_fox.setPixmap(pm.scaled(
-                46, 46,
-                Qt.KeepAspectRatioByExpanding,
-                Qt.SmoothTransformation
-            ))
-            self.lbl_fox.setScaledContents(True)
+        gif_size = 140
+        self.lbl_fox.setFixedSize(gif_size, gif_size)
+
+        if self._fox_movie:
+            self._fox_movie.setScaledSize(QSize(gif_size, gif_size))
+            self.lbl_fox.setMovie(self._fox_movie)
+            self._fox_movie.start()
         else:
             self.lbl_fox.setText("🦊")
 
-        right = QVBoxLayout()
-        right.setSpacing(6)
+        grid.addWidget(self.lbl_fox, 1, 0, alignment=Qt.AlignLeft | Qt.AlignBottom)
 
-        self.lbl_title = QLabel("Your Fox")
-        self.lbl_title.setObjectName("cardTitle")
-
+        # Weekly Report：右下
         self.btn_weekly = QPushButton("Weekly Report")
         self.btn_weekly.setObjectName("weeklyBtn")
         self.btn_weekly.setCursor(Qt.PointingHandCursor)
         self.btn_weekly.clicked.connect(self.on_go_weekly)
+        grid.addWidget(self.btn_weekly, 1, 1, alignment=Qt.AlignRight | Qt.AlignBottom)
 
-        right.addWidget(self.lbl_title)
-        right.addWidget(self.btn_weekly, 0, Qt.AlignLeft)
+        grid.setColumnStretch(0, 0)
+        grid.setColumnStretch(1, 1)
+        grid.setRowStretch(0, 1)
+        grid.setRowStretch(1, 1)
 
-        card_layout.addWidget(self.lbl_fox)
-        card_layout.addLayout(right)
-        card_layout.addStretch(1)
-
-        # card shadow
         card_shadow = QGraphicsDropShadowEffect(self.card)
         card_shadow.setBlurRadius(26)
         card_shadow.setOffset(0, 10)
@@ -202,24 +223,23 @@ class HomePage(QWidget):
 
         root.addWidget(self.card)
 
-        # ===== Styles (match mock #1) =====
+        # ===== Styles =====
         self.setStyleSheet("""
         QWidget#HomePage {
-    background: qlineargradient(
-        x1:0, y1:0, x2:0, y2:1,
-        stop:0 #FFF6E8,
-        stop:0.45 #FBE7CF,
-        stop:0.85 #F6D5A8,
-        stop:1 #F3C98D
-    );
-}
+            background: qlineargradient(
+                x1:0, y1:0, x2:0, y2:1,
+                stop:0 #FFF6E8,
+                stop:0.45 #FBE7CF,
+                stop:0.85 #F6D5A8,
+                stop:1 #F3C98D
+            );
+        }
 
-        /* Top buttons */
         QPushButton#menuBtn {
             width: 46px; height: 46px;
             border-radius: 23px;
             border: none;
-            background: #F39A2D;  /* orange */
+            background: #F39A2D;
             color: white;
             font-size: 18px;
         }
@@ -248,67 +268,66 @@ class HomePage(QWidget):
             background: rgba(255,255,255,0.92);
         }
 
-        /* Big circle button */
         QPushButton#powerBtn {
             border-radius: 145px;
-            border: 10px solid #F39A2D;    /* orange rim */
-            background: #214F3D;          /* deep green */
-            color: #F6EAD3;               /* warm off-white */
+            border: 10px solid #F39A2D;
+            background: #214F3D;
+            color: #F6EAD3;
         }
-        QPushButton#powerBtn:hover {
-            background: #1E4738;
-        }
-        QPushButton#powerBtn:pressed {
-            background: #193D30;
-        }
+        QPushButton#powerBtn:hover { background: #1E4738; }
+        QPushButton#powerBtn:pressed { background: #193D30; }
 
         QLabel#subtitle {
-            color: rgba(255, 245, 232, 0.88);
+            color: rgba(0,0,0,0.70);
             font-size: 14px;
             letter-spacing: 0.6px;
         }
 
-        /* bottom card */
         QFrame#bottomCard {
-            border-radius: 22px;
-            background: rgba(255, 246, 232, 0.86);
-            border: 1px solid rgba(0,0,0,0.06);
-        }
+    background: transparent;     /* ✅ 去掉灰底 */
+    border: none;                /* ✅ 去掉边框线 */
+}
+
         QLabel#cardTitle {
             color: #1C5B45;
             font-size: 22px;
             font-weight: 700;
         }
-        QLabel#foxIcon {
-        background: transparent;
-        border: none;
-        border-radius: 16px;
+
+        QLabel#foxGif {
+            background: transparent;
+            border: none;
         }
 
         QPushButton#weeklyBtn {
-            padding: 10px 14px;
-            border-radius: 16px;
-            border: 1px solid rgba(28, 91, 69, 0.18);
-            background: rgba(179, 227, 211, 0.70); /* mint */
-            color: #214F3D;
-            font-size: 16px;
-            font-weight: 600;
-        }
-        QPushButton#weeklyBtn:hover {
-            background: rgba(179, 227, 211, 0.90);
-        }
+    padding: 16px 22px;                 /* ✅ 更大 */
+    border-radius: 20px;
+    border: 1px solid rgba(28, 91, 69, 0.18);
+    background: rgba(179, 227, 211, 0.78);
+    color: #214F3D;
+    font-size: 20px;                    /* ✅ 字更大 */
+    font-weight: 700;
+    min-width: 180px;                   /* ✅ 更宽 */
+    min-height: 50px;                   /* ✅ 更高 */
+}
+QPushButton#weeklyBtn:hover {
+    background: rgba(179, 227, 211, 0.95);
+}
 
-        /* fox sticker fallback (emoji) */
         QLabel#foxSticker {
             color: #F39A2D;
             font-size: 72px;
+            background: transparent;
         }
         """)
 
-        # initial layout of fox sticker
         self._layout_fox()
 
-    # keep fox overlay pinned to bottom-right of the big circle
+    def _go_dressup(self):
+        cb = getattr(self, "on_go_dressup", None)
+        if callable(cb):
+            cb()
+
     def resizeEvent(self, e):
         super().resizeEvent(e)
         self._layout_fox()
@@ -319,27 +338,18 @@ class HomePage(QWidget):
 
         btn_geo = self.btn_power.geometry()
 
-        # 你要多大就改这里：240/260 都行
         w, h = 240, 240
-
         self.fox_sticker.setFixedSize(w, h)
 
-        # ✅ 关键：按 label 尺寸缩放图片（否则改 w/h 看起来不会变）
         if self._fox_pixmap:
-            pm = self._fox_pixmap.scaled(
-                w, h,
-                Qt.KeepAspectRatio,
-                Qt.SmoothTransformation
-            )
+            pm = self._fox_pixmap.scaled(w, h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
             self.fox_sticker.setPixmap(pm)
-            self.fox_sticker.setScaledContents(False)  # 我们已经手动缩放了，不需要它
+            self.fox_sticker.setScaledContents(False)
 
-        # 位置：压在圆右下角（你可以微调 0.72 / 0.78）
-        x = btn_geo.x() + btn_geo.width() - int(w * 0.72)
-        y = btn_geo.y() + btn_geo.height() - int(h * 0.78)
+        x = btn_geo.x() + btn_geo.width() - int(w * 0.72) + 10
+        y = btn_geo.y() + btn_geo.height() - int(h * 0.78) + 10
         self.fox_sticker.move(x, y)
 
-    # ===== public API used by app.py =====
     def update_login_ui(self, logged_in: bool, username: str, membership: str):
         self.btn_signin.setText(username if logged_in else "Sign In")
 

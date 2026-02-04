@@ -35,6 +35,25 @@ from pages.welcome import WelcomePage
 from pages.launching import LaunchingPage
 from pages.auth import AuthPage
 
+# === Backend module import (for PyInstaller) ===
+_backend_module = None
+try:
+    backend_path = Path(__file__).resolve().parent.parent / "backend"
+    if str(backend_path) not in sys.path:
+        sys.path.insert(0, str(backend_path))
+    import run as backend_run_module  # PyInstaller will detect
+    _backend_module = backend_run_module
+except (ImportError, ModuleNotFoundError):
+    _backend_module = None
+
+
+# Support PyInstaller bundled path
+if getattr(sys, 'frozen', False):
+    APP_DIR = Path(sys._MEIPASS) / 'frontend'
+else:
+    APP_DIR = Path(__file__).parent
+
+
 class Overlay(QWidget):
     """半透明遮罩（点击可关闭 Drawer）"""
     def __init__(self, parent, on_click):
@@ -47,11 +66,16 @@ class Overlay(QWidget):
     def mousePressEvent(self, e):
         if self.isVisible():
             self.on_click()
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setFixedSize(420, 750)
         self.setWindowTitle("")
+
+        icon = APP_DIR / "assets" / "icon.ico"
+        if icon.exists():
+            self.setWindowIcon(QIcon(str(icon)))
 
         # ===== stack =====
         self.stack = QStackedWidget(self)
@@ -312,14 +336,14 @@ class MainWindow(QMainWindow):
                 self._backend_proc = subprocess.Popen(
                     [str(exe_path), "--backend"],
                     env=env,
-                    creationflags=subprocess.CREATE_NEW_CONSOLE if sys.platform == "win32" else 0
+                    # creationflags=subprocess.CREATE_NEW_CONSOLE if sys.platform == "win32" else 0  # Commented out for production (debug console disabled)
                 )
             else:
                 launcher_path = Path(__file__).resolve().parent.parent / "launcher.py"
                 self._backend_proc = subprocess.Popen(
                     [sys.executable, str(launcher_path), "--backend"],
                     env=env,
-                    creationflags=subprocess.CREATE_NEW_CONSOLE if sys.platform == "win32" else 0
+                    # creationflags=subprocess.CREATE_NEW_CONSOLE if sys.platform == "win32" else 0  # Commented out for production (debug console disabled)
                 )
         except Exception as e:
             print(f"❌ Failed to start backend: {e}")

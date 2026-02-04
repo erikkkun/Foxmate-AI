@@ -102,19 +102,18 @@ class WelcomePage(QWidget):
         # ===== 样式（重点：字颜色要深，清晰可见）=====
         self.setStyleSheet("""
             #WelcomePage {
-                /* 白底 + 非常轻的冷色渐变，类似你图的柔和氛围 */
                 background: qradialgradient(
                     cx:0.5, cy:0.25, radius:0.9,
-                    stop:0 rgba(220, 245, 255, 0.75),
+                    stop:0 rgba(255, 235, 210, 0.85),   /* 暖橙奶油光 */
                     stop:0.55 rgba(255, 255, 255, 1.0),
                     stop:1 rgba(255, 255, 255, 1.0)
                 );
             }
 
-            /* 两行不同颜色（像百度那种双色手写感）——但颜色要够深 */
-            #Slogan1 { color: #1D4ED8; }   /* 深蓝 */
-            #Slogan2 { color: #7C3AED; }   /* 深紫 */
+            /* 暖色系标题（更像日落橙/琥珀） */
+            #Slogan1 { color: #C2410C; }   /* 深橙（清晰） */
+            #Slogan2 { color: #F59E0B; }   /* 琥珀橙（更亮） */
 
-            #BrandName { color: rgba(0,0,0,0.80); }
-            #Footer { color: rgba(0,0,0,0.38); font-size: 12px; }
+            #BrandName { color: rgba(0,0,0,0.82); }   /* 稍微更深，提升可读性 */
+            #Footer { color: rgba(0,0,0,0.48); font-size: 12px; }  /* 底部别太淡 */
         """)

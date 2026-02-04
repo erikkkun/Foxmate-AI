@@ -22,15 +22,26 @@ from tkinter import ttk
 
 # === UI ===
 from pet_ui import FloatingPet
-
+def mark_backend_ready():
+    """
+    前端会通过环境变量 FOXMATE_READY_FLAG 传入一个临时文件路径。
+    后端在 UI 已经显示后写入该文件，告诉前端"我已经启动好了"。
+    """
+    flag = os.environ.get("FOXMATE_READY_FLAG")
+    if not flag:
+        return
+    try:
+        Path(flag).write_text("ready", encoding="utf-8")
+        print(f"✅ Backend ready flag written: {flag}")
+    except Exception as e:
+        print(f"⚠️ Failed to write ready flag: {e}")
 # === 路径与模型 ===
 # Support PyInstaller bundled path
 if getattr(sys, 'frozen', False):
-    # Running as compiled executable
-    BASE_DIR = Path(sys._MEIPASS) / "backend"
+    BASE_DIR = Path(sys._MEIPASS)
 else:
     # Running as script
-BASE_DIR = Path(__file__).resolve().parent
+    BASE_DIR = Path(__file__).resolve().parent
 BUNDLE_PATH = BASE_DIR / "focus_regressor_sbert.pkl"
 LOG_PATH = BASE_DIR / "activity_log_focus.jsonl"
 
@@ -46,11 +57,10 @@ sbert = SentenceTransformer(bundle["sbert_model_name"])
 # === 加载 AI 模型 ===
 # Support PyInstaller bundled path
 if getattr(sys, 'frozen', False):
-    # Running as compiled executable
     AI_DIR = Path(sys._MEIPASS) / "AI Part"
 else:
     # Running as script
-AI_DIR = (BASE_DIR / ".." / "AI Part").resolve()
+    AI_DIR = (BASE_DIR / ".." / "AI Part").resolve()
 sys.path.append(str(AI_DIR))
 import importlib.util
 spec = importlib.util.spec_from_file_location("AI", str(AI_DIR / "AI.py"))
@@ -255,7 +265,7 @@ def _run():
     qapp = QApplication(sys.argv)
     pet = FloatingPet()
     pet.show()
-
+    mark_backend_ready()
     timer = QTimer()
     timer.timeout.connect(lambda: tick(pet))
     timer.start(5000)  # tick every 5s

@@ -10,7 +10,7 @@ from PySide6.QtGui import QPixmap
 class LaunchingPage(QWidget):
     """
     白底极简等待页（类似你发的示例）
-    - 中间“狐狸”
+    - 中间"狐狸"
     - 下方小 loading 圆圈（用进度条伪装成 spinner）
     - 文案：正在加载中，请稍后
     """
@@ -34,7 +34,7 @@ class LaunchingPage(QWidget):
         if getattr(sys, "frozen", False):
             base_dir = Path(sys._MEIPASS) / "frontend"
         else:
-            base_dir = Path(__file__).resolve().parents[1]  # .../frontend
+            base_dir = Path(__file__).resolve().parent.parent  # .../frontend
 
         img_path = base_dir / "assets" / "fox.png"  # <- 这里改成你的真实文件名
         pix = QPixmap(str(img_path))

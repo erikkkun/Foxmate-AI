@@ -1,4 +1,3 @@
-
 # frontend/pages/membership.py
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame
